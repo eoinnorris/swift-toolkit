@@ -93,7 +93,7 @@ package extension Streamable {
         }
 
         // `availableMemory` will be 0 on the Simulator.
-        let availableMemory = os_proc_available_memory()
+        let availableMemory = availableProcessMemory()
         if availableMemory > 0, let length = estimated, length > availableMemory {
             throw .outOfMemory(nil)
         }
@@ -118,7 +118,7 @@ package extension Streamable {
                 return
             }
 
-            let availableMemory = os_proc_available_memory()
+            let availableMemory = availableProcessMemory()
             let success = data.withLock { buffer in
                 if availableMemory == 0 || buffer.count + chunk.count <= availableMemory {
                     buffer.append(chunk)

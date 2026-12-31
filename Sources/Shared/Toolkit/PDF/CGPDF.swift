@@ -5,7 +5,11 @@
 //
 
 import Foundation
-import UIKit
+#if canImport(UIKit)
+    import UIKit
+#else
+    import AppKit
+#endif
 
 package extension CGPDFDocument {
     func identifier() async throws -> String? {
@@ -65,7 +69,7 @@ package extension CGPDFDocument {
         stringList(forKey: "Keywords", in: info)
     }
 
-    func cover() async throws -> UIImage? {
+    func cover() async throws -> ReadiumImage? {
         guard let page = page(at: 1) else {
             return nil
         }
@@ -91,7 +95,7 @@ package extension CGPDFDocument {
             return nil
         }
 
-        context.setFillColor(UIColor.white.cgColor)
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(context.boundingBoxOfClipPath)
 
         context.translateBy(
@@ -109,7 +113,7 @@ package extension CGPDFDocument {
         guard let cgImage = context.makeImage() else {
             return nil
         }
-        return UIImage(cgImage: cgImage)
+        return ReadiumImage(cgImage: cgImage)
     }
 
     private func stringList(forKey key: String, in dictionary: CGPDFDictionaryRef?) -> [String] {

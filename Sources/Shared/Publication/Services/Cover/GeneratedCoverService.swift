@@ -5,7 +5,11 @@
 //
 
 import Foundation
-import UIKit
+#if canImport(UIKit)
+    import UIKit
+#else
+    import AppKit
+#endif
 
 /// A `CoverService` which holds a lazily generated cover bitmap in memory.
 public final class GeneratedCoverService: CoverService, Sendable {
@@ -13,13 +17,13 @@ public final class GeneratedCoverService: CoverService, Sendable {
         case generationFailed
     }
 
-    private let cachedCover: AsyncMemoizer<ReadResult<UIImage>>
+    private let cachedCover: AsyncMemoizer<ReadResult<ReadiumImage>>
 
-    public init(makeCover: @escaping @Sendable () async -> ReadResult<UIImage>) {
+    public init(makeCover: @escaping @Sendable () async -> ReadResult<ReadiumImage>) {
         cachedCover = AsyncMemoizer(makeCover)
     }
 
-    public convenience init(cover: UIImage) {
+    public convenience init(cover: ReadiumImage) {
         self.init(makeCover: { [cover] in .success(cover) })
     }
 
@@ -29,8 +33,8 @@ public final class GeneratedCoverService: CoverService, Sendable {
         rel: .cover
     )
 
-    public func cover() async -> ReadResult<UIImage?> {
-        await cachedCover().map { $0 as UIImage? }
+    public func cover() async -> ReadResult<ReadiumImage?> {
+        await cachedCover().map { $0 as ReadiumImage? }
     }
 
     public var links: [Link] {
@@ -45,18 +49,18 @@ public final class GeneratedCoverService: CoverService, Sendable {
         return CoverResource { await self.cachedCover() }
     }
 
-    public static func makeFactory(makeCover: @escaping @Sendable () async -> ReadResult<UIImage>) -> @Sendable (PublicationServiceContext) -> GeneratedCoverService? {
+    public static func makeFactory(makeCover: @escaping @Sendable () async -> ReadResult<ReadiumImage>) -> @Sendable (PublicationServiceContext) -> GeneratedCoverService? {
         { _ in GeneratedCoverService(makeCover: makeCover) }
     }
 
-    public static func makeFactory(cover: UIImage) -> @Sendable (PublicationServiceContext) -> GeneratedCoverService? {
+    public static func makeFactory(cover: ReadiumImage) -> @Sendable (PublicationServiceContext) -> GeneratedCoverService? {
         { _ in GeneratedCoverService(cover: cover) }
     }
 
     private struct CoverResource: Resource {
-        private let cover: @Sendable () async -> ReadResult<UIImage>
+        private let cover: @Sendable () async -> ReadResult<ReadiumImage>
 
-        init(cover: @escaping @Sendable () async -> ReadResult<UIImage>) {
+        init(cover: @escaping @Sendable () async -> ReadResult<ReadiumImage>) {
             self.cover = cover
         }
 

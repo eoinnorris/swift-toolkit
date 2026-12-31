@@ -4,7 +4,7 @@
 //  available in the top-level LICENSE file of the project.
 //
 
-import UIKit
+import CoreGraphics
 
 extension CGRect {
     /// Parses a `CGRect` from its JSON representation.

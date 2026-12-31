@@ -6,6 +6,16 @@
 
 import ReadiumShared
 import SwiftUI
+#if canImport(UIKit)
+    import UIKit
+
+    private let keyboardWillShowNotification = UIResponder.keyboardWillShowNotification
+#else
+    import AppKit
+
+    /// No on-screen keyboard on macOS: never posted.
+    private let keyboardWillShowNotification = Notification.Name("ReadiumLCPDialogKeyboardWillShow")
+#endif
 
 /// A SwiftUI dialog used to prompt the user for its LCP passphrase.
 ///
@@ -95,7 +105,13 @@ public struct LCPDialog: View, Sendable {
                 request.submit(passphrase)
             },
             onForgotPassphrase: request.license.hintLink?.url().map { url in
-                { UIApplication.shared.open(url.url) }
+                {
+                    #if canImport(UIKit)
+                        UIApplication.shared.open(url.url)
+                    #else
+                        NSWorkspace.shared.open(url.url)
+                    #endif
+                }
             }
         )
     }
@@ -105,17 +121,18 @@ public struct LCPDialog: View, Sendable {
     @State private var passphrase: String = ""
 
     public var body: some View {
-        NavigationView {
+        DialogNavigation {
             ScrollViewReader { scrollProxy in
                 Form {
                     header
                     input
                     buttons
                 }
+                .groupedFormStyleIfAvailable()
                 .onAppear {
                     isFieldFocused = true
                 }
-                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                .onReceive(NotificationCenter.default.publisher(for: keyboardWillShowNotification)) { _ in
                     // Wait for the @StateFocus animation to settle before
                     // scrolling, otherwise it won't work.
                     Task {
@@ -128,7 +145,7 @@ public struct LCPDialog: View, Sendable {
             }
             .scrollDismissesKeyboardIfAvailable()
             .navigationTitle(ReadiumLCPLocalizedStringKey("dialog.title"))
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitleIfAvailable()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(ReadiumLCPLocalizedStringKey("dialog.actions.cancel"), role: .cancel) {
@@ -136,9 +153,19 @@ public struct LCPDialog: View, Sendable {
                         dismiss()
                     }
                 }
+                #if os(macOS)
+                    // macOS dialogs keep the default action next to Cancel,
+                    // where it stays visible however the form scrolls.
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(ReadiumLCPLocalizedStringKey("dialog.actions.continue")) {
+                            submit()
+                        }
+                        .disabled(passphrase.isEmpty)
+                    }
+                #endif
             }
         }
-        .navigationViewStyle(.stack)
+        .stackNavigationViewStyleIfAvailable()
     }
 
     private var header: some View {
@@ -178,7 +205,7 @@ public struct LCPDialog: View, Sendable {
                 TextField(text: $passphrase) {
                     Text(ReadiumLCPLocalizedStringKey("dialog.passphrase.placeholder"))
                 }
-                .textInputAutocapitalization(.never)
+                .disableAutocapitalizationIfAvailable()
                 .focused($isFieldFocused)
                 .submitLabel(.continue)
                 .onSubmit {
@@ -203,15 +230,21 @@ public struct LCPDialog: View, Sendable {
     }
 
     @ViewBuilder private var buttons: some View {
-        Section {
-            Button(ReadiumLCPLocalizedStringKey("dialog.actions.continue")) {
-                submit()
+        #if os(macOS)
+            // Continue is in the toolbar on macOS (see `body`); keep an
+            // anchor for the scroll-to-bottom on focus.
+            Color.clear.frame(height: 0).id(openButtonId)
+        #else
+            Section {
+                Button(ReadiumLCPLocalizedStringKey("dialog.actions.continue")) {
+                    submit()
+                }
+                .boldIfAvailable()
+                .id(openButtonId)
+                .disabled(passphrase.isEmpty)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
-            .boldIfAvailable()
-            .id(openButtonId)
-            .disabled(passphrase.isEmpty)
-            .frame(maxWidth: .infinity, alignment: .center)
-        }
+        #endif
 
         if let onForgotPassphrase = onForgotPassphrase {
             Section {
@@ -273,5 +306,57 @@ private extension View {
                 onForgotPassphrase: {}
             )
         }
+    }
+}
+
+/// Navigation container for the dialog. On macOS, `NavigationView` becomes a
+/// sidebar split view that squeezes the form into a narrow column, so a
+/// `NavigationStack` is used there instead.
+private struct DialogNavigation<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        #if os(macOS)
+            NavigationStack(root: content)
+        #else
+            NavigationView(content: content)
+        #endif
+    }
+}
+
+/// Platform-specific modifiers, which are no-ops where they don't apply.
+private extension View {
+    /// macOS lays out `Form` in label/value columns by default; the grouped
+    /// style matches the iOS look of the dialog.
+    func groupedFormStyleIfAvailable() -> some View {
+        #if os(macOS)
+            formStyle(.grouped)
+        #else
+            self
+        #endif
+    }
+
+    func inlineNavigationTitleIfAvailable() -> some View {
+        #if os(iOS)
+            navigationBarTitleDisplayMode(.inline)
+        #else
+            self
+        #endif
+    }
+
+    func stackNavigationViewStyleIfAvailable() -> some View {
+        #if os(iOS)
+            navigationViewStyle(.stack)
+        #else
+            self
+        #endif
+    }
+
+    func disableAutocapitalizationIfAvailable() -> some View {
+        #if os(iOS)
+            textInputAutocapitalization(.never)
+        #else
+            self
+        #endif
     }
 }

@@ -706,12 +706,33 @@ private actor Iterator: SearchIterator, Loggable {
     //   2. Move the cross-element snippet text into SearchResultItem's display
     //      field.
     //   3. Delete this method entirely.
+    //
+    // The selector is kept as `searchMatchCSSSelector`, so a reader can still
+    // find the element where the match starts, without the navigator
+    // anchoring the whole snippet to it.
     private func strippedForSnippetPositioning(_ locator: Locator) -> Locator {
-        guard locator.locations.cssSelector != nil else {
+        guard let cssSelector = locator.locations.cssSelector else {
             return locator
         }
         return locator.copy(locations: {
             $0.cssSelector = nil
+            $0.searchMatchCSSSelector = cssSelector
         })
+    }
+}
+
+public extension Locator.Locations {
+    /// For a search result from `ContentSearchService`: the CSS selector of
+    /// the element where the match starts. Unlike `cssSelector`, the result's
+    /// `text` may extend beyond this element.
+    var searchMatchCSSSelector: String? {
+        get { otherLocations["searchMatchCssSelector"]?.string }
+        set {
+            if let newValue {
+                otherLocations["searchMatchCssSelector"] = .string(newValue)
+            } else {
+                otherLocations.removeValue(forKey: "searchMatchCssSelector")
+            }
+        }
     }
 }

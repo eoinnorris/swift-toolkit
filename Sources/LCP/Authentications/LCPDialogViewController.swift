@@ -4,6 +4,8 @@
 //  available in the top-level LICENSE file of the project.
 //
 
+#if canImport(UIKit)
+
 import ReadiumShared
 import SwiftUI
 import UIKit
@@ -88,3 +90,5 @@ final class LCPDialogViewController: UIViewController {
         }
     }
 }
+
+#endif

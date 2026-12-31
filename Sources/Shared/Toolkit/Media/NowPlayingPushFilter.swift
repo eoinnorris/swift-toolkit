@@ -4,6 +4,8 @@
 //  available in the top-level LICENSE file of the project.
 //
 
+#if os(iOS)
+
 import Foundation
 
 /// Decides which playback updates must be pushed to the system Now Playing
@@ -64,3 +66,5 @@ struct NowPlayingPushFilter {
         lastPush = nil
     }
 }
+
+#endif

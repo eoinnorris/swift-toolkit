@@ -5,14 +5,18 @@
 //
 
 import Foundation
-import UIKit
+#if canImport(UIKit)
+    import UIKit
+#else
+    import AppKit
+#endif
 
 /// A `CoverService` which holds the encoded bytes of a cover in memory, such
 /// as an image embedded in the tags of an audio file.
 public final class EmbeddedCoverService: CoverService, Sendable {
     private let data: Data
     private let mediaType: MediaType?
-    private let cachedCover: AsyncMemoizer<UIImage?>
+    private let cachedCover: AsyncMemoizer<ReadiumImage?>
     private let coverLink: Link
 
     /// - Parameters:
@@ -22,7 +26,7 @@ public final class EmbeddedCoverService: CoverService, Sendable {
     public init(data: Data, mediaType: MediaType?) {
         self.data = data
         self.mediaType = mediaType
-        cachedCover = AsyncMemoizer { UIImage(data: data) }
+        cachedCover = AsyncMemoizer { ReadiumImage(data: data) }
         coverLink = Link(
             href: "~readium/cover",
             mediaType: mediaType,
@@ -30,7 +34,7 @@ public final class EmbeddedCoverService: CoverService, Sendable {
         )
     }
 
-    public func cover() async -> ReadResult<UIImage?> {
+    public func cover() async -> ReadResult<ReadiumImage?> {
         await .success(cachedCover())
     }
 

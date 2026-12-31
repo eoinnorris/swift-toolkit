@@ -6,7 +6,11 @@
 
 import Foundation
 import ReadiumShared
-import UIKit
+#if canImport(UIKit)
+    import UIKit
+#else
+    import AppKit
+#endif
 
 /// Layout axis.
 public enum Axis: String, Hashable, Sendable {
@@ -115,30 +119,63 @@ public struct Color: RawRepresentable, Hashable, Sendable {
         self.init(rawValue: Int(hexNumber))
     }
 
-    /// Creates a color from a UIKit color.
+    /// Creates a color from a platform color (`UIColor` or `NSColor`).
     ///
     /// Any alpha component is ignored.
-    public init?(uiColor: UIColor) {
+    init?(platformColor: PlatformColor) {
         var red: CGFloat = 0
         var green: CGFloat = 0
         var blue: CGFloat = 0
         var alpha: CGFloat = 0
-        guard uiColor.getRed(&red, green: &green, blue: &blue, alpha: &alpha) else {
-            return nil
-        }
+        #if canImport(UIKit)
+            guard platformColor.getRed(&red, green: &green, blue: &blue, alpha: &alpha) else {
+                return nil
+            }
+        #else
+            guard let rgb = platformColor.usingColorSpace(.sRGB) else {
+                return nil
+            }
+            rgb.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        #endif
         let r = Int(red * 255)
         let g = Int(green * 255)
         let b = Int(blue * 255)
         self.init(rawValue: (r << 16) | (g << 8) | b)
     }
 
-    /// Returns a UIKit color for the receiver.
-    public var uiColor: UIColor {
+    /// Returns a platform color (`UIColor` or `NSColor`) for the receiver.
+    var platformColor: PlatformColor {
         let r = CGFloat((rawValue >> 16) & 0xFF) / 255
         let g = CGFloat((rawValue >> 8) & 0xFF) / 255
         let b = CGFloat(rawValue & 0xFF) / 255
-        return UIColor(red: r, green: g, blue: b, alpha: 1.0)
+        #if canImport(UIKit)
+            return UIColor(red: r, green: g, blue: b, alpha: 1.0)
+        #else
+            return NSColor(srgbRed: r, green: g, blue: b, alpha: 1.0)
+        #endif
     }
+
+    #if canImport(UIKit)
+        /// Creates a color from a UIKit color.
+        ///
+        /// Any alpha component is ignored.
+        public init?(uiColor: UIColor) {
+            self.init(platformColor: uiColor)
+        }
+
+        /// Returns a UIKit color for the receiver.
+        public var uiColor: UIColor { platformColor }
+    #else
+        /// Creates a color from an AppKit color.
+        ///
+        /// Any alpha component is ignored.
+        public init?(nsColor: NSColor) {
+            self.init(platformColor: nsColor)
+        }
+
+        /// Returns an AppKit color for the receiver.
+        public var nsColor: NSColor { platformColor }
+    #endif
 
     /// Indicates whether the color is perceived as dark, according to its
     /// luma.
@@ -159,12 +196,12 @@ public struct Color: RawRepresentable, Hashable, Sendable {
         /// Creates a color from a SwiftUI color.
         @available(iOS 14.0, *)
         init?(color: SwiftUI.Color) {
-            self.init(uiColor: UIColor(color))
+            self.init(platformColor: PlatformColor(color))
         }
 
         /// Returns a SwiftUI color for the receiver.
         var color: SwiftUI.Color {
-            SwiftUI.Color(uiColor)
+            SwiftUI.Color(platformColor)
         }
     }
 #endif

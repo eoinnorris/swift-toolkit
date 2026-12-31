@@ -4,6 +4,8 @@
 //  available in the top-level LICENSE file of the project.
 //
 
+#if canImport(UIKit)
+
 import Foundation
 import ReadiumShared
 import UIKit
@@ -63,3 +65,5 @@ public final class LCPDialogAuthentication: LCPAuthenticating, Loggable {
         fatalError()
     }
 }
+
+#endif

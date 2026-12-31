@@ -7,7 +7,11 @@
 import CoreText
 import Foundation
 import ReadiumShared
-import UIKit
+#if canImport(UIKit)
+    import UIKit
+#else
+    import AppKit
+#endif
 
 /// Measures the width of the characters counted by the EPUB line lengths, as
 /// rendered in the web views.
@@ -319,7 +323,7 @@ final class CharacterWidthResolver: Sendable {
     private enum SystemDesign: Hashable {
         case `default`, serif, monospaced, rounded
 
-        var uiDesign: UIFontDescriptor.SystemDesign {
+        var uiDesign: PlatformFontDescriptor.SystemDesign {
             switch self {
             case .default: return .default
             case .serif: return .serif
@@ -439,7 +443,7 @@ final class CharacterWidthResolver: Sendable {
 
     /// Returns the variable face of the system font with the given design.
     private static func faces(ofSystemDesign design: SystemDesign) -> [Face] {
-        guard let descriptor = UIFont.systemFont(ofSize: baseFontSize).fontDescriptor.withDesign(design.uiDesign) else {
+        guard let descriptor = PlatformFont.systemFont(ofSize: baseFontSize).fontDescriptor.withDesign(design.uiDesign) else {
             return []
         }
         return [Face(descriptor: descriptor as CTFontDescriptor)]

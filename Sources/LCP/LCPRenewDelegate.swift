@@ -6,8 +6,10 @@
 
 import Foundation
 import ReadiumShared
-import SafariServices
-import UIKit
+#if canImport(UIKit)
+    import SafariServices
+    import UIKit
+#endif
 
 /// UX delegate for the loan renew LSD interaction.
 public protocol LCPRenewDelegate: Sendable {
@@ -23,6 +25,8 @@ public protocol LCPRenewDelegate: Sendable {
     /// is dismissed by the user.
     func presentWebPage(url: HTTPURL) async throws
 }
+
+#if canImport(UIKit)
 
 /// Default `LCPRenewDelegate` implementation using standard views.
 ///
@@ -80,3 +84,5 @@ extension LCPDefaultRenewDelegate: @preconcurrency SFSafariViewControllerDelegat
         webPageContinuation = nil
     }
 }
+
+#endif

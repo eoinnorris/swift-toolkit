@@ -202,6 +202,19 @@ struct SearchServiceTests {
             #expect(locator.locations.otherLocations["cssSelector"] == nil)
         }
 
+        /// A match keeps the selector of the element where it starts as
+        /// `searchMatchCSSSelector`, for readers that locate it themselves.
+        @Test(arguments: configs())
+        func matchKeepsSearchMatchCSSSelector(config: SearchServiceTestConfig) async throws {
+            guard config.supportsCrossElementSearch else { return }
+            let pub = try await openPublication(.reflowable, config: config)
+            let results = try await search(pub, query: "wonderland")
+
+            let locator = try #require(results.first)
+            #expect(locator.locations.searchMatchCSSSelector != nil)
+            #expect(locator.locations.cssSelector == nil)
+        }
+
         // FIXME: To restore after dropping strippedForSnippetPositioning
         /// A single-element match should preserve the `cssSelector` set by the
         /// HTML content iterator.

@@ -6,7 +6,11 @@
 
 import Foundation
 import ReadiumShared
-import UIKit
+#if canImport(UIKit)
+    import UIKit
+#else
+    import AppKit
+#endif
 
 struct ReadiumCSS {
     var layout: CSSLayout = .init()
@@ -39,7 +43,7 @@ extension ReadiumCSS {
     /// length and the letter spacing. With the iOS patch (iPhone), the text
     /// is scaled with `-webkit-text-size-adjust` instead, and the `zoom` is
     /// `1`.
-    static func bodyZoom(fontSize: Double, userInterfaceIdiom: UIUserInterfaceIdiom) -> Double {
+    static func bodyZoom(fontSize: Double, userInterfaceIdiom: UserInterfaceIdiom) -> Double {
         usesIOSPatch(userInterfaceIdiom) ? 1 : fontSize
     }
 
@@ -70,13 +74,13 @@ extension ReadiumCSS {
     }
 
     /// Whether the iOS patch of Readium CSS applies on the given device.
-    private static func usesIOSPatch(_ userInterfaceIdiom: UIUserInterfaceIdiom) -> Bool {
+    private static func usesIOSPatch(_ userInterfaceIdiom: UserInterfaceIdiom) -> Bool {
         userInterfaceIdiom == .phone
     }
 
     mutating func update(
         with settings: EPUBSettings,
-        userInterfaceIdiom: UIUserInterfaceIdiom,
+        userInterfaceIdiom: UserInterfaceIdiom,
         resolvedLayout: LayoutResolver.Layout? = nil
     ) {
         layout = settings.cssLayout

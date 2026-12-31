@@ -1,3 +1,5 @@
+#if os(iOS)
+
 //
 //  Copyright 2026 Readium Foundation. All rights reserved.
 //  Use of this source code is governed by the BSD-style license
@@ -138,3 +140,5 @@ enum EPUBViewportAndLocationCalculator {
         }
     }
 }
+
+#endif // os(iOS)

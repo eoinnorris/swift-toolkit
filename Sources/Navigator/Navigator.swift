@@ -1,3 +1,5 @@
+#if os(iOS)
+
 //
 //  Copyright 2026 Readium Foundation. All rights reserved.
 //  Use of this source code is governed by the BSD-style license
@@ -153,3 +155,5 @@ public enum NavigatorError: Error, Sendable {
     /// The user tried to copy the text selection but the DRM License doesn't allow it.
     case copyForbidden
 }
+
+#endif // os(iOS)

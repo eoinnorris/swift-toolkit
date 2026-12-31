@@ -104,7 +104,7 @@ private final class PDFKitPDFDocument: PDFDocument, PDFDocumentTextProviding, PD
         try await pdfKitDocument.documentRef?.identifier()
     }
 
-    func cover() async throws -> UIImage? {
+    func cover() async throws -> ReadiumImage? {
         try await pdfKitDocument.documentRef?.cover()
     }
 

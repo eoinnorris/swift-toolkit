@@ -6,7 +6,11 @@
 
 import CoreGraphics
 import Foundation
-import UIKit
+#if canImport(UIKit)
+    import UIKit
+#else
+    import AppKit
+#endif
 
 /// Resolves column count and line length constraints for reflowable content.
 final class LayoutResolver {
@@ -37,7 +41,7 @@ final class LayoutResolver {
         settings: EPUBSettings,
         characterWidth: Double,
         viewportSize: CGSize,
-        insets: UIEdgeInsets = .zero
+        insets: PlatformEdgeInsets = .zero
     ) -> Layout {
         layout(
             scroll: settings.scroll,
@@ -80,7 +84,7 @@ final class LayoutResolver {
         pageMargins: Double,
         characterWidth: Double,
         viewportSize: CGSize,
-        insets: UIEdgeInsets = .zero
+        insets: PlatformEdgeInsets = .zero
     ) -> Layout {
         // The parameters are numbers of characters, these lengths are in
         // points. An infinite maximal line length stays infinite.

@@ -6,7 +6,11 @@
 
 import Foundation
 import ReadiumShared
-import UIKit
+#if canImport(UIKit)
+    import UIKit
+#else
+    import AppKit
+#endif
 
 /// Setting values of the `EPUBNavigatorViewController`.
 ///
@@ -67,13 +71,13 @@ public struct EPUBSettings: ConfigurableSettings, Sendable {
 
     /// Optimal line length, in characters, used when neither the preferences
     /// nor the defaults set them.
-    private static func fallbackOptimalLineLength(for userInterfaceIdiom: UIUserInterfaceIdiom) -> Double {
+    private static func fallbackOptimalLineLength(for userInterfaceIdiom: UserInterfaceIdiom) -> Double {
         userInterfaceIdiom == .phone ? 30 : 40
     }
 
     /// Minimal line length, in characters, used when neither the preferences
     /// nor the defaults set them.
-    private static func fallbackMinimalLineLength(for userInterfaceIdiom: UIUserInterfaceIdiom) -> Double {
+    private static func fallbackMinimalLineLength(for userInterfaceIdiom: UserInterfaceIdiom) -> Double {
         userInterfaceIdiom == .phone ? 20 : 30
     }
 
@@ -164,7 +168,7 @@ public struct EPUBSettings: ConfigurableSettings, Sendable {
         defaults: EPUBDefaults,
         metadata: Metadata,
         layouts: EPUBLayouts = .reflowable,
-        userInterfaceIdiom: UIUserInterfaceIdiom = .unspecified
+        userInterfaceIdiom: UserInterfaceIdiom = .unspecified
     ) {
         // Compute language according to the following rule:
         // preference value > metadata value > default value > null

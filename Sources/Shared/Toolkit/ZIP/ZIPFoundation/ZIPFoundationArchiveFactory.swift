@@ -89,7 +89,7 @@ final class ZIPFoundationArchiveFactory: Sendable {
 /// Indicates whether there is enough available free memory to allocate `length`
 /// bytes.
 private func canAllocate(_ length: Int) -> Bool {
-    os_proc_available_memory() > length
+    availableProcessMemory() > length
 }
 
 enum ResourceDataSourceError: Error {

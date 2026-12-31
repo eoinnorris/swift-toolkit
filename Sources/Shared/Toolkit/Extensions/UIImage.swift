@@ -7,9 +7,13 @@
 import func AVFoundation.AVMakeRect
 import CoreGraphics
 import Foundation
-import UIKit
+#if canImport(UIKit)
+    import UIKit
+#else
+    import AppKit
+#endif
 
-extension UIImage {
+extension ReadiumImage {
     /// Creates a `UIImage` by rendering an SVG document from the given data,
     /// scaled down to fit `maxSize` pixels with `scale = 1` while preserving
     /// the aspect ratio.
@@ -19,7 +23,7 @@ extension UIImage {
     ///
     /// Returns `nil` if the data is not a valid SVG or if SVG rendering is
     /// unavailable on the current platform.
-    static func fromSVG(_ data: Data, maxSize: CGSize) -> UIImage? {
+    static func fromSVG(_ data: Data, maxSize: CGSize) -> ReadiumImage? {
         guard
             let createFromData = CoreSVG.createFromData,
             let getCanvasSize = CoreSVG.getCanvasSize,
@@ -50,24 +54,41 @@ extension UIImage {
             renderSize = targetRect.size
         }
 
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let renderer = UIGraphicsImageRenderer(size: renderSize, format: format)
-        return renderer.image { ctx in
-            let cgContext = ctx.cgContext
-            let scaleX = renderSize.width / canvasSize.width
-            let scaleY = renderSize.height / canvasSize.height
-            cgContext.translateBy(x: 0, y: renderSize.height)
-            cgContext.scaleBy(x: scaleX, y: -scaleY)
-            drawInContext(cgContext, svgDocument)
-        }
+        let scaleX = renderSize.width / canvasSize.width
+        let scaleY = renderSize.height / canvasSize.height
+        #if canImport(UIKit)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let renderer = UIGraphicsImageRenderer(size: renderSize, format: format)
+            return renderer.image { ctx in
+                let cgContext = ctx.cgContext
+                cgContext.translateBy(x: 0, y: renderSize.height)
+                cgContext.scaleBy(x: scaleX, y: -scaleY)
+                drawInContext(cgContext, svgDocument)
+            }
+        #else
+            // CoreGraphics bitmap contexts are already bottom-left origin, so
+            // only the scale is applied.
+            return renderBitmap(size: renderSize) { cgContext in
+                cgContext.scaleBy(x: scaleX, y: scaleY)
+                drawInContext(cgContext, svgDocument)
+            }
+        #endif
     }
 
     /// Returns the image scaled down to fit within `maxSize` pixels, preserving
     /// the aspect ratio without upscaling.
     ///
     /// The returned image always has `scale = 1`.
-    func scaleToFit(maxSize: CGSize) -> UIImage {
+    func scaleToFit(maxSize: CGSize) -> ReadiumImage {
+        #if canImport(UIKit)
+            let scale = scale
+        #else
+            // NSImage has no scale: use the pixel size of its best bitmap.
+            let scale = representations
+                .map { size.width > 0 ? CGFloat($0.pixelsWide) / size.width : 1 }
+                .max() ?? 1
+        #endif
         let pixelSize = CGSize(width: size.width * scale, height: size.height * scale)
         let renderSize: CGSize
         if pixelSize.width <= maxSize.width, pixelSize.height <= maxSize.height {
@@ -79,13 +100,44 @@ extension UIImage {
             renderSize = AVMakeRect(aspectRatio: pixelSize, insideRect: CGRect(origin: .zero, size: maxSize)).size
         }
 
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let renderer = UIGraphicsImageRenderer(size: renderSize, format: format)
-        return renderer.image { _ in
-            draw(in: CGRect(origin: .zero, size: renderSize))
-        }
+        #if canImport(UIKit)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let renderer = UIGraphicsImageRenderer(size: renderSize, format: format)
+            return renderer.image { _ in
+                draw(in: CGRect(origin: .zero, size: renderSize))
+            }
+        #else
+            guard let cgImage = cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+                return self
+            }
+            return Self.renderBitmap(size: renderSize) { cgContext in
+                cgContext.interpolationQuality = .high
+                cgContext.draw(cgImage, in: CGRect(origin: .zero, size: renderSize))
+            } ?? self
+        #endif
     }
+
+    #if !canImport(UIKit)
+        /// Renders into an sRGB bitmap of `size` pixels (bottom-left origin).
+        private static func renderBitmap(size: CGSize, draw: (CGContext) -> Void) -> NSImage? {
+            let width = max(1, Int(size.width.rounded()))
+            let height = max(1, Int(size.height.rounded()))
+            guard let context = CGContext(
+                data: nil,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else {
+                return nil
+            }
+            draw(context)
+            return context.makeImage().map { NSImage(cgImage: $0) }
+        }
+    #endif
 }
 
 private enum CoreSVG {

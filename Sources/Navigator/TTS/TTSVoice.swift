@@ -1,3 +1,5 @@
+#if os(iOS)
+
 //
 //  Copyright 2026 Readium Foundation. All rights reserved.
 //  Use of this source code is governed by the BSD-style license
@@ -277,3 +279,5 @@ private let genderPriorities: [TTSVoice.Gender: Int] = [
     .male: 1,
     .unspecified: 2,
 ]
+
+#endif // os(iOS)

@@ -4,6 +4,8 @@
 //  available in the top-level LICENSE file of the project.
 //
 
+#if os(iOS)
+
 import Foundation
 import MediaPlayer
 import UIKit
@@ -177,3 +179,5 @@ public final class NowPlayingInfo {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 }
+
+#endif

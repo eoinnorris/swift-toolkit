@@ -59,7 +59,7 @@ public enum LocalizedString: Hashable, Sendable, JSONValueDecodable, JSONValueEn
 
     /// Returns the localized string matching the given locale, or fallback on the user's locale.
     public func string(forLocale locale: Locale) -> String {
-        string(forLanguageCode: locale.languageCode)
+        string(forLanguageCode: locale.language.languageCode?.identifier ?? "en")
     }
 
     /// Returns the localized string matching the given language code, or fallback on the user's locale.
