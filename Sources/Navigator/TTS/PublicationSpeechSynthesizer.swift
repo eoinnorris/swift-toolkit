@@ -1,5 +1,3 @@
-#if os(iOS)
-
 //
 //  Copyright 2026 Readium Foundation. All rights reserved.
 //  Use of this source code is governed by the BSD-style license
@@ -184,11 +182,7 @@ public final class PublicationSpeechSynthesizer: Loggable {
     public init?(
         publication: Publication,
         config: Configuration = Configuration(),
-        audioSessionConfig: AudioSession.Configuration = .init(
-            category: .playback,
-            mode: .spokenAudio,
-            routeSharingPolicy: .longFormAudio
-        ),
+        audioSessionConfig: AudioSession.Configuration = .spokenAudio,
         audioSession: AudioSessionManaging = AudioSession.shared,
         engineFactory: @escaping EngineFactory = { AVTTSEngine() },
         tokenizerFactory: @escaping TokenizerFactory = defaultTokenizerFactory,
@@ -657,5 +651,3 @@ private extension ContentIterator {
         }
     }
 }
-
-#endif // os(iOS)

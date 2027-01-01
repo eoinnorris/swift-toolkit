@@ -4,11 +4,11 @@
 //  available in the top-level LICENSE file of the project.
 //
 
-#if os(iOS)
-
 import AVFoundation
 import Foundation
-import UIKit
+#if os(iOS)
+    import UIKit
+#endif
 
 /// An user of the `AudioSession`, for example a media player object.
 @MainActor
@@ -59,6 +59,8 @@ public protocol AudioSessionManaging: Sendable {
     func user(_ user: any AudioSessionUser, didChangePlaying isPlaying: Bool)
 }
 
+#if os(iOS)
+
 /// Manages an activated `AVAudioSession`.
 @MainActor
 public final class AudioSession: AudioSessionManaging, Sendable, Loggable {
@@ -79,6 +81,13 @@ public final class AudioSession: AudioSessionManaging, Sendable, Loggable {
             self.routeSharingPolicy = routeSharingPolicy
             self.options = options
         }
+
+        /// Configuration to read a publication aloud.
+        public static let spokenAudio = Configuration(
+            category: .playback,
+            mode: .spokenAudio,
+            routeSharingPolicy: .longFormAudio
+        )
     }
 
     /// Shared `AudioSession` for this app.
@@ -314,6 +323,33 @@ public final class AudioSession: AudioSessionManaging, Sendable, Loggable {
             break
         }
     }
+}
+
+#else
+
+/// Does nothing: macOS has no `AVAudioSession`, and apps play audio without
+/// activating one.
+///
+/// Other apps keep playing, and the `AudioSessionUser` is never interrupted.
+@MainActor
+public final class AudioSession: AudioSessionManaging, Sendable {
+    public struct Configuration: Sendable, Equatable {
+        public init() {}
+
+        /// Configuration to read a publication aloud.
+        public static let spokenAudio = Configuration()
+    }
+
+    /// Shared `AudioSession` for this app.
+    public nonisolated static let shared = AudioSession()
+
+    private nonisolated init() {}
+
+    public func start(with user: any AudioSessionUser, isPlaying: Bool) async {}
+
+    public func end(with user: any AudioSessionUser) {}
+
+    public func user(_ user: any AudioSessionUser, didChangePlaying isPlaying: Bool) {}
 }
 
 #endif

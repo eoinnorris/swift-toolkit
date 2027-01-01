@@ -1,5 +1,3 @@
-#if os(iOS)
-
 //
 //  Copyright 2026 Readium Foundation. All rights reserved.
 //  Use of this source code is governed by the BSD-style license
@@ -43,5 +41,3 @@ struct CursorList<Element> {
         return list[index]
     }
 }
-
-#endif // os(iOS)

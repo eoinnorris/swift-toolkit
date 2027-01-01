@@ -1,5 +1,3 @@
-#if os(iOS)
-
 //
 //  Copyright 2026 Readium Foundation. All rights reserved.
 //  Use of this source code is governed by the BSD-style license
@@ -438,5 +436,3 @@ extension AVTTSEngine: @preconcurrency AVSpeechSynthesizerDelegate {
         on(.willSpeakRange(range, task: task))
     }
 }
-
-#endif // os(iOS)
