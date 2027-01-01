@@ -243,46 +243,59 @@ final class OPFParser: Loggable {
     /// - Parameter manifestItems: The items parsed from the manifest.
     /// - Returns: The `Link` in `resources` and in `readingOrder`.
     private func splitResourcesAndReadingOrderLinks(_ manifestItems: [ManifestItem]) -> (resources: [Link], readingOrder: [Link]) {
-        var items = manifestItems
         var readingOrder: [Link] = []
+
+        // Indexed by ID, as publications can have thousands of items.
+        let indicesByID = Dictionary(grouping: manifestItems.indices, by: { manifestItems[$0].id })
+        var isInReadingOrder = Array(repeating: false, count: manifestItems.count)
+
+        /// Takes the first remaining item with the given ID.
+        func takeItem(id: String, where condition: (ManifestItem) -> Bool = { _ in true }) -> ManifestItem? {
+            guard let index = indicesByID[id]?.first(where: {
+                !isInReadingOrder[$0] && condition(manifestItems[$0])
+            }) else {
+                return nil
+            }
+            isInReadingOrder[index] = true
+            return manifestItems[index]
+        }
 
         let spineItems = document.xpath("/opf:package/opf:spine/opf:itemref")
         for spineItem in spineItems {
             // Find the item that `idref` is referencing.
             guard
                 let idref = spineItem.attr("idref"),
-                let index = items.firstIndex(where: { $0.id == idref }),
                 // Only linear items are added to the readingOrder.
-                spineItem.attr("linear")?.lowercased() != "no"
+                spineItem.attr("linear")?.lowercased() != "no",
+                let item = takeItem(id: idref)
             else {
                 continue
             }
 
-            let item = items.remove(at: index)
             var spineLink = item.link
 
             // Resolve fallback: the spine item is the primary link and the
             // fallback becomes an alternate.
             if
                 let fallbackId = item.fallbackId,
-                let fallbackIndex = items.firstIndex(where: { $0.id == fallbackId })
+                let fallbackItem = takeItem(id: fallbackId)
             {
-                let fallbackItem = items.remove(at: fallbackIndex)
                 spineLink.alternates = [fallbackItem.link]
             }
 
             if
                 let mediaOverlayId = item.mediaOverlayId,
-                let mediaOverlayIndex = items.firstIndex(where: { $0.id == mediaOverlayId && $0.link.mediaType?.matches(.smil) == true })
+                let mediaOverlayItem = takeItem(id: mediaOverlayId, where: { $0.link.mediaType?.matches(.smil) == true })
             {
-                let mediaOverlayItem = items.remove(at: mediaOverlayIndex)
                 spineLink.alternates.append(mediaOverlayItem.link)
             }
 
             readingOrder.append(spineLink)
         }
 
-        let resources = items.map(\.link)
+        let resources = manifestItems.indices
+            .filter { !isInReadingOrder[$0] }
+            .map { manifestItems[$0].link }
         return (resources, readingOrder)
     }
 
